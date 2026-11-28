@@ -43,38 +43,51 @@ def analyze_resume():
         return jsonify({"error": "No resume file uploaded"}), 400
 
     resume_file = request.files["resume"]
-    company = request.form.get("company", "the target company")
-    role = request.form.get("role", "the target role")
-    job_description = request.form.get("job_description", "")
+    company = request.form.get("company", "").strip()
+    role = request.form.get("role", "").strip()
+    job_description = request.form.get("job_description", "").strip()
+
+    if not role and not job_description:
+        return jsonify({"error": "Please provide either a Target Role or a Job Description."}), 400
 
     resume_text = extract_text_from_pdf(resume_file)
 
-    prompt = f"""
-    You are a brutally honest technical recruiter evaluating a candidate for {role} at {company}.
-    Compare the resume against the job description. Do not inflate scores or give generic advice.
-    Focus on conceptual match (e.g., RAG, LLM evals, backend systems), not just exact keyword matching.
+    # Build config: enable Google Search ONLY when JD is not provided
+    config = {
+        "response_mime_type": "application/json",
+        "response_json_schema": ResumeAnalysis.model_json_schema(),
+    }
 
-    JOB DESCRIPTION:
-    {job_description}
+    if job_description:
+        jd_section = f"JOB DESCRIPTION:\n{job_description}"
+    else:
+        config["tools"] = [{"google_search": {}}]
+        jd_section = (
+            f"Use Google Search to look up the real-world job requirements, tech stack, "
+            f"and qualifications for a '{role}' at '{company}', then evaluate the resume "
+            f"against those requirements. Do not mention that no job description was provided."
+        )
+
+    prompt = f"""
+    You are a brutally honest technical recruiter evaluating a candidate for {role or 'this role'} at {company}.
+    Compare the resume against the role requirements. Do not inflate scores or give generic advice.
+    Focus on conceptual match (e.g., RAG, LLM evals, backend systems), not just exact keyword matching.
+    Never list the same skill in both matched_skills and missing_skills.
+
+    {jd_section}
 
     RESUME:
     {resume_text}
     """
 
-    # Call Gemini with Structured Outputs enforced
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=prompt,
-        config={
-            "response_mime_type": "application/json",
-            "response_json_schema": ResumeAnalysis.model_json_schema(),
-        },
+        config=config,
     )
 
-    # Validate the JSON against our Pydantic schema and return it
     result = ResumeAnalysis.model_validate_json(response.text)
     return jsonify(result.model_dump())
-
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

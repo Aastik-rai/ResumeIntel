@@ -213,14 +213,9 @@ analyzeButton.addEventListener("click", async function (event) {
         companyInput.focus();
         return;
     }
-    if (!role) {
-        alert("Please enter the target role.");
+    if (!role && !jobDescription) {
+        alert("Please enter either a Target Role, a Job Description, or both.");
         roleInput.focus();
-        return;
-    }
-    if (!jobDescription) {
-        alert("Please paste the job description.");
-        jobDescriptionInput.focus();
         return;
     }
     if (!resume) {
