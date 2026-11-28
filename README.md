@@ -8,118 +8,30 @@ AI-powered resume analyzer that evaluates candidate-role fit using **Gemini stru
 
 ## Key Features
 
-- 📄 **Resume Parsing** — Extracts relevant information from uploaded resumes.
-- 🎯 **Job Description Matching** — Compares resume skills with the target job description.
-- 🏢 **Company Intelligence** — Provides company-specific job insights.
-- 🤖 **AI-Powered Analysis** — Generates contextual resume insights.
-- 📊 **Fit Score** — Calculates how well the resume matches the target opportunity.
-- 🧩 **Skill Gap Analysis** — Shows matched and missing skills.
-- 🔍 **ATS Compatibility** — Evaluates ATS-related resume factors.
-- 💡 **Actionable Insights** — Helps candidates identify areas for improvement.
+- **Conceptual Matching (Not Keyword Counting):** Uses `gemini-3.5-flash-lite` with strict **Pydantic JSON schemas** to evaluate technical depth, ATS compatibility, job match, and skill gaps without inflating scores.
+- **Optional Job Description (Search Grounding + Fallback):** Users can paste a JD or leave it blank—when blank, the backend uses **Google Search Grounding** to look up real-world role requirements for the target company, with an automatic fallback if free-tier search quotas are hit.
+- **Automated LLM Eval Suite (`backend/eval.py`):** Runs synthetic test cases (strong match, weak match, partial match) against the production prompt and asserts:
+  - Valid Pydantic schema adherence
+  - Realistic score calibration within expected bounds
+  - Zero contradictions (no skill listed in both `matched_skills` and `missing_skills`)
+  - Actionable output (3 targeted improvements)
 
-## 🧠 How It Works
+---
 
-ResumeIntel follows a two-stage analysis approach.
+## Tech Stack
 
-### 1. Deterministic Analysis
+- **Frontend:** HTML, CSS, Vanilla JavaScript (hosted on **Vercel**)
+- **Backend:** Python, Flask, `google-genai`, Pydantic, `pypdf`, Gunicorn (hosted on **Render**)
 
-The system performs:
+---
 
-- Resume parsing
-- Skill extraction
-- Job-description matching
-- ATS checks
-- Experience evaluation
-- Project evaluation
-- Score calculation
+## Local Setup
 
-### 2. AI-Assisted Analysis
+1. Clone the repository and install dependencies:
+   ```bash
+   pip install -r requirements.txt
+  
+  
+---
 
-AI is used for:
-
-- Company intelligence
-- Contextual resume analysis
-- Role-specific insights
-- Understanding the relationship between the candidate's resume and the target opportunity
-
-This approach keeps the core scoring transparent while using AI where contextual reasoning adds value.
-
-## 📊 Scoring System
-
-The overall score is calculated using four major components:
-
-| Component | Weight |
-|---|---:|
-| Skills Match | 40% |
-| Experience | 25% |
-| Projects | 20% |
-| ATS Compatibility | 15% |
-
-The final score is calculated out of **100**.
-
-### Resume Grades
-
-| Score | Grade | Description |
-|---|---|---|
-| 80–100 | Excellent Resume | Your resume is strongly aligned with this opportunity. |
-| 60–79.99 | Good Resume | Your resume has a solid foundation with a few areas to strengthen. |
-| 40–59.99 | Good Foundation | Your resume has relevant strengths, but improving a few key areas could increase your match. |
-| 0–39.99 | Room to Grow | Your resume has a foundation to build on. Focus on the recommended improvements to strengthen your match. |
-
-## 🏗️ Technology Stack
-
-### Frontend
-
-- HTML
-- CSS
-- JavaScript
-
-### Backend
-
-- Python
-- Flask
-- Gunicorn
-
-### Resume Processing
-
-- PDF parsing
-- python-docx
-- Resume text extraction
-
-### Job Intelligence
-
-- Greenhouse Jobs API
-
-### AI
-
-- Google Gemini API
-
-### Deployment
-
-- Vercel
-- Render
-
-## 📁 Project Structure
-
-```text
-ResumeIntel/
-│
-├── backend/
-│   ├── ai/
-│   ├── jobs/
-│   ├── scoring/
-│   ├── uploads/
-│   ├── app.py
-│   ├── pipeline.py
-│   ├── resume_processor.py
-│   └── ...
-│
-├── frontend/
-│   ├── index.html
-│   ├── script.js
-│   ├── style.css
-│   └── uploads/
-│
-├── requirements.txt
-├── README.md
-└── .gitignore
+*Note: Started as a college team prototype; I rebuilt the backend from scratch with Gemini structured outputs, added Google Search grounding with fallback handling, and built the automated `eval.py` test suite.*
