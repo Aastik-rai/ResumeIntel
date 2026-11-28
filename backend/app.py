@@ -80,11 +80,23 @@ def analyze_resume():
     {resume_text}
     """
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config=config,
-    )
+    
+
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=config,
+        )
+    except Exception:
+        # Fallback: if Google Search grounding hits a free-tier 429, retry without the search tool
+        config.pop("tools", None)
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=config,
+        )
 
     result = ResumeAnalysis.model_validate_json(response.text)
     return jsonify(result.model_dump())
