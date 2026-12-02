@@ -36,6 +36,12 @@ def extract_text_from_pdf(file_storage) -> str:
     return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
+
+@app.route("/", methods=["GET"])
+def health_check():
+    return {"status": "ok"}, 200
+
+
 # 3. Single API endpoint to analyze the resume
 @app.route("/analyze", methods=["POST"])
 def analyze_resume():
